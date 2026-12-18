@@ -1,4 +1,7 @@
-# %СЮДА_ВСТАВИТЬ_ВАШ_NGINX_САБДОМЕН%
+# https://nginx.shtaiger.kitek-pg.ru
+
+> Публичный адрес с валидным Let's Encrypt-сертификатом: https://nginx.185.178.73.179.nip.io/
+> Для `nginx.shtaiger.kitek-pg.ru` DNS-запись ещё не создана, поэтому на сервере установлен self-signed сертификат; после создания A-записи на `185.178.73.179` нужно повторить `certbot certonly --standalone -d nginx.shtaiger.kitek-pg.ru` и переключить конфиг на Let's Encrypt.
 
 # Лабораторная: Nginx
 
@@ -419,3 +422,32 @@ nginx.%ваш_сабдомен%.kitek-pg.ru
 
 # 16. Сделать коммит
 Поменять сверху URL, сделать коммит в репозиторий `websec-nginx-lab-ваша-фамилия` в ветку wip и сделать пул-реквест
+
+---
+
+# 17. Результаты проверок на VPS (185.178.73.179)
+
+| Проверка | Результат |
+| --- | --- |
+| `docker ps` | контейнер `nginx` запущен, порты `80/tcp`, `443/tcp` |
+| `dig +short nginx.shtaiger.kitek-pg.ru A @8.8.8.8` | пусто — публичной DNS-записи нет (её создаёт преподаватель) |
+| `dig +short nginx.185.178.73.179.nip.io A @8.8.8.8` | `185.178.73.179` |
+| `docker exec nginx nginx -t` | `syntax is ok`, `test is successful` |
+| `curl -I http://nginx.shtaiger.kitek-pg.ru/` | `301 Moved Permanently`, `Location: https://nginx.shtaiger.kitek-pg.ru/` |
+| `curl -skI https://nginx.shtaiger.kitek-pg.ru/` | `HTTP/1.1 200 OK` |
+| `curl -sI https://nginx.185.178.73.179.nip.io/` | `HTTP/1.1 200 OK`, валидный сертификат Let's Encrypt |
+| `certbot certificates` | `nginx.185.178.73.179.nip.io`, валиден до 2027-03-18 |
+| `docker exec nginx ls -la /etc/letsencrypt/live/...` | `cert.pem`, `chain.pem`, `fullchain.pem`, `privkey.pem` на месте |
+| `ufw status` | разрешены `22`, `32164`, `80`, `443` |
+| `docker compose config` / `docker compose ps` | `CONFIG_OK`, контейнер `Up` |
+
+После того как преподаватель создаст A-запись `nginx.shtaiger.kitek-pg.ru → 185.178.73.179`, нужно выполнить:
+
+```bash
+cd /srv/web && docker compose down
+certbot certonly --standalone --non-interactive --agree-tos \
+  --register-unsafely-without-email -d nginx.shtaiger.kitek-pg.ru
+cd /srv/web && docker compose up -d
+```
+
+Сертификат для `nginx.shtaiger.kitek-pg.ru` в конфиге уже прописан — достаточно будет только успешно его получить.
